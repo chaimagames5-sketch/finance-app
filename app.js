@@ -13,6 +13,8 @@ const I18N = {
     'home.coach':'🧭 Analyser mes dépenses',
     'range.week':'Sem.','range.month':'Mois','range.year':'Année',
     'exp.eyebrow':'Journal','exp.title':'Dépenses','exp.totalMonth':'Total du mois',
+    'inc.title':'Revenus','inc.totalMonth':'Revenus du mois','home.income':'Revenus du mois',
+    'add.income':'Nouveau revenu','unallocated':'non affectés',
     'env.eyebrow':'Budget','env.title':'Enveloppes',
     'sav.eyebrow':'Objectifs','sav.title':'Épargne','sav.wishlist':'Carnet de souhaits',
     'chal.eyebrow':'Se challenger','chal.title':'Défis',
@@ -29,6 +31,8 @@ const I18N = {
     'home.coach':'🧭 Analyse my spending',
     'range.week':'Week','range.month':'Month','range.year':'Year',
     'exp.eyebrow':'Log','exp.title':'Expenses','exp.totalMonth':'Total this month',
+    'inc.title':'Income','inc.totalMonth':'Income this month','home.income':'Income this month',
+    'add.income':'New income','unallocated':'unallocated',
     'env.eyebrow':'Budget','env.title':'Envelopes',
     'sav.eyebrow':'Goals','sav.title':'Savings','sav.wishlist':'Wishlist',
     'chal.eyebrow':'Challenge yourself','chal.title':'Challenges',
@@ -72,6 +76,7 @@ function defaultData(){
     settings:{ lang:'fr', currency:'EUR', alertThreshold:0.8, reminderDay:6, lastReminderWeek:null },
     categories: baseCats,
     expenses: [],
+    incomes: [],
     envelopes: [
       {id:'env-log', name:'Logement', categoryId:'logement', type:'budget', monthlyBudget:0, allowNegative:true, color:CATEGORY_COLORS[0]},
       {id:'env-cou', name:'Courses', categoryId:'courses', type:'budget', monthlyBudget:0, allowNegative:true, color:CATEGORY_COLORS[1]},
@@ -110,6 +115,10 @@ function totalBudget(mKey){
 function totalSpent(mKey){
   return expensesForMonth(mKey).reduce((s,e)=>s+Number(e.amount||0),0);
 }
+function incomesForMonth(mKey){ return state.incomes.filter(i=>monthKey(i.date)===mKey); }
+function totalIncome(mKey){
+  return incomesForMonth(mKey).reduce((s,i)=>s+Number(i.amount||0),0);
+}
 function envelopeSpent(env, mKey){
   return expensesForMonth(mKey).filter(e=>e.categoryId===env.categoryId).reduce((s,e)=>s+Number(e.amount||0),0);
 }
@@ -135,6 +144,10 @@ function renderHome(){
   document.getElementById('home-spent-pill').textContent = `${fmt(spent)} ${t('spent')}`;
   document.getElementById('home-budget-pill').textContent = `${fmt(budget)} ${t('budgeted')}`;
   document.getElementById('home-savings').textContent = fmt(totalSavings());
+
+  const income = totalIncome(mKey);
+  document.getElementById('home-income').textContent = fmt(income);
+  document.getElementById('home-unallocated-pill').textContent = `${fmt(income-budget)} ${t('unallocated')}`;
 
   const activeChallenge = state.challenges.find(c=>c.status==='active');
   document.getElementById('home-streak').textContent = activeChallenge ?
@@ -315,6 +328,68 @@ function deleteExpense(id){
   state.expenses = state.expenses.filter(e=>e.id!==id);
   save(); renderAll();
 }
+
+function renderIncomes(){
+  const mKey = currentMonthKey();
+  const income = totalIncome(mKey);
+  const budget = totalBudget(mKey);
+  document.getElementById('inc-total-month').textContent = fmt(income);
+  document.getElementById('inc-allocated-pill').textContent = `${fmt(budget)} ${t('budgeted')}`;
+  document.getElementById('inc-unallocated-pill').textContent = `${fmt(income-budget)} ${t('unallocated')}`;
+
+  const list = document.getElementById('incomes-list');
+  const items = [...state.incomes].sort((a,b)=> b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  if(items.length===0){
+    list.innerHTML = `<div class="empty"><span class="glyph">💶</span>${t('noData')}</div>`;
+  } else {
+    list.innerHTML = `<div class="card">` + items.map(i=>`
+      <div class="list-row">
+        <div class="dot" style="background:#2F6B47"></div>
+        <div class="list-main">
+          <div class="list-title">${escapeHtml(i.source)}</div>
+          <div class="list-sub">${fmtDate(i.date)}</div>
+        </div>
+        <div class="list-amount" style="color:#2F6B47;">${fmt(i.amount)}</div>
+        <button class="icon-btn" style="background:none;color:#B4453A;width:24px;height:24px;font-size:14px;" onclick="deleteIncome('${i.id}')">×</button>
+      </div>`).join('') + `</div>`;
+  }
+  list.innerHTML += `<button class="btn secondary" onclick="openAddIncome()">+ ${t('add.income')}</button>`;
+}
+function deleteIncome(id){
+  state.incomes = state.incomes.filter(i=>i.id!==id);
+  save(); renderAll();
+}
+function openAddIncome(){
+  openModal(`
+    <div class="modal-head"><h3>${t('add.income')}</h3><button onclick="closeModal()">×</button></div>
+    <label>Source</label>
+    <input id="f-source" placeholder="Ex: Salaire, Prime...">
+    <label>Montant</label>
+    <input id="f-amount" type="number" inputmode="decimal" step="0.01" placeholder="0.00">
+    <label>Date</label>
+    <input id="f-date" type="date" value="${todayISO()}">
+    <button class="btn" onclick="saveIncome()">${t('save')}</button>
+  `);
+}
+function saveIncome(){
+  const source = document.getElementById('f-source').value.trim();
+  const amount = parseFloat(document.getElementById('f-amount').value);
+  if(!source) return alert('Source requise');
+  if(!amount || amount<=0) return alert('Montant invalide');
+  const date = document.getElementById('f-date').value || todayISO();
+  state.incomes.push({id:uid(), source, amount, date});
+  save(); closeModal(); renderAll();
+}
+
+document.getElementById('exp-seg').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  document.querySelectorAll('#exp-seg button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const isIncome = btn.dataset.sub === 'incomes';
+  document.getElementById('sub-expenses').style.display = isIncome ? 'none':'block';
+  document.getElementById('sub-incomes').style.display = isIncome ? 'block':'none';
+  document.getElementById('exp-view-title').textContent = isIncome ? t('inc.title') : t('exp.title');
+});
 
 /* ============================================================
    RENDER: ENVELOPES
@@ -552,6 +627,10 @@ function goalOptions(selected){
 
 function openQuickAdd(){
   const view = document.querySelector('.view.active').id;
+  if(view==='view-expenses'){
+    const activeSub = document.querySelector('#exp-seg .active').dataset.sub;
+    return activeSub==='incomes' ? openAddIncome() : openAddExpense();
+  }
   if(view==='view-envelopes') return openAddEnvelope();
   if(view==='view-savings') return openAddGoal();
   if(view==='view-challenges') return openAddChallenge();
@@ -872,6 +951,7 @@ function switchTab(name){
 function renderAll(){
   renderHome();
   renderExpenses();
+  renderIncomes();
   renderEnvelopes();
   renderSavings();
   renderChallenges();
