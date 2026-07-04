@@ -6,7 +6,7 @@
 <title>Enveloppes</title>
 <meta name="theme-color" content="#1E2A2E">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -221,6 +221,14 @@ canvas{ width:100%; height:150px; }
       </div>
     </div>
 
+    <div class="card" onclick="switchTab('expenses'); setTimeout(()=>document.querySelector('#exp-seg [data-sub=incomes]').click(),0)">
+      <div class="card-title" data-i18n="home.income">Revenus du mois</div>
+      <div class="big-number" id="home-income" style="color:#2F6B47;">0,00 €</div>
+      <div class="row" style="margin-top:10px;">
+        <span class="pill ok" id="home-unallocated-pill">0,00 € non affectés</span>
+      </div>
+    </div>
+
     <div class="grid2">
       <div class="card" style="margin-bottom:0;">
         <div class="card-title" data-i18n="home.savings">Épargne totale</div>
@@ -253,16 +261,35 @@ canvas{ width:100%; height:150px; }
     <div id="coach-output"></div>
   </div>
 
-  <!-- ===================== DEPENSES ===================== -->
+  <!-- ===================== DEPENSES / REVENUS ===================== -->
   <div class="view" id="view-expenses">
     <div class="topbar" style="margin:-22px -18px 16px; border-radius:0 0 22px 22px;">
-      <div><span class="eyebrow" data-i18n="exp.eyebrow">Journal</span><h1 data-i18n="exp.title">Dépenses</h1></div>
+      <div><span class="eyebrow" data-i18n="exp.eyebrow">Journal</span><h1 id="exp-view-title" data-i18n="exp.title">Dépenses</h1></div>
     </div>
-    <div class="card">
-      <div class="card-title" data-i18n="exp.totalMonth">Total du mois</div>
-      <div class="big-number" id="exp-total-month">0,00 €</div>
+    <div class="seg" id="exp-seg" style="width:100%; margin-bottom:14px;">
+      <button class="active" data-sub="expenses" data-i18n="exp.title">Dépenses</button>
+      <button data-sub="incomes" data-i18n="inc.title">Revenus</button>
     </div>
-    <div id="expenses-list"></div>
+
+    <div id="sub-expenses">
+      <div class="card">
+        <div class="card-title" data-i18n="exp.totalMonth">Total du mois</div>
+        <div class="big-number" id="exp-total-month">0,00 €</div>
+      </div>
+      <div id="expenses-list"></div>
+    </div>
+
+    <div id="sub-incomes" style="display:none;">
+      <div class="card">
+        <div class="card-title" data-i18n="inc.totalMonth">Revenus du mois</div>
+        <div class="big-number" id="inc-total-month" style="color:#2F6B47;">0,00 €</div>
+        <div class="row" style="margin-top:10px;">
+          <span class="pill" id="inc-allocated-pill">0,00 € budgétés</span>
+          <span class="pill ok" id="inc-unallocated-pill">0,00 € non affectés</span>
+        </div>
+      </div>
+      <div id="incomes-list"></div>
+    </div>
   </div>
 
   <!-- ===================== ENVELOPPES ===================== -->
